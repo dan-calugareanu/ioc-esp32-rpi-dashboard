@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!--
+Projet final IOC — Système IoT ESP32 ↔ Raspberry Pi 3 ↔ Navigateur Web
+Étudiants :
+- ATTEIB Abdulrahim — N° étudiant : 21201780 — Master SAR
+- CALUGAREANU Dan — N° étudiant : 21522882 — Master SESI
+
+Cette page correspond au dashboard web du projet.
+Elle est envoyée par le serveur HTTP et exécutée dans le navigateur.
+-->
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>IOC Dashboard</title>
+    <style>
+        /* Mise en forme simple du tableau de bord */
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            background: #f0f0f0;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        h2 { color: #555; }
+        .valeur {
+            font-size: 48px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn-on  { background: #4CAF50; color: white; }
+        .btn-off { background: #f44336; color: white; }
+        .timestamp { color: #999; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>🌐 IOC Dashboard</h1>
+
+    <div class="card">
+        <h2>📊 Photorésistance</h2>
+        <div class="valeur" id="valeur">--</div>
+        <div class="timestamp" id="timestamp">--</div>
+    </div>
+
+    <div class="card">
+        <h2>💡 LED</h2>
+        <button class="btn-on"  onclick="commande('led', 'on')">ON</button>
+        <button class="btn-off" onclick="commande('led', 'off')">OFF</button>
+    </div>
+
+    <div class="card">
+        <h2>🔊 Buzzer</h2>
+        <button class="btn-on"  onclick="commande('buzzer', 'on')">ON</button>
+        <button class="btn-off" onclick="commande('buzzer', 'off')">OFF</button>
+        <p class="timestamp">Le code de commande a été prévu, même si notre carte ne possédait pas de buzzer.</p>
+    </div>
+
+    <script>
+        // Cette fonction interroge le serveur HTTP sur la route /sensor.
+        // Le serveur renvoie le fichier JSON mis à jour par la Gateway.
+        function updateSensor() {
+            fetch("/sensor")
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById("valeur").textContent = data.valeur;
+                    const date = new Date(data.timestamp * 1000);
+                    document.getElementById("timestamp").textContent =
+                        "Dernière mise à jour : " + date.toLocaleTimeString();
+                })
+                .catch(() => {
+                    document.getElementById("valeur").textContent = "Erreur";
+                });
+        }
+
+        // Cette fonction envoie une commande au serveur.
+        // Le serveur la transmet ensuite à l’ESP32 via MQTT.
+        function commande(peripherique, etat) {
+            fetch(`/${peripherique}?etat=${etat}`)
+                .then(r => r.json())
+                .then(data => console.log("Commande envoyée :", data));
+        }
+
+        // Première mise à jour immédiate puis rafraîchissement toutes les 2 secondes.
+        updateSensor();
+        setInterval(updateSensor, 2000);
+    </script>
+</body>
+</html>
